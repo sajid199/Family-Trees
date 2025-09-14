@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Tree</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .family-tree {
+            padding: 3rem 0;
+        }
+
+        .person-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(15px);
+            margin: 1rem;
+            transition: all 0.4s ease;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .person-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .person-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff9a9e, #fecfef, #fecfef);
+        }
+
+        .person-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            margin: 1.5rem auto 1rem;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .generation {
+            margin: 4rem 0;
+            position: relative;
+        }
+
+        .generation-title {
+            text-align: center;
+            color: white;
+            font-weight: 700;
+            font-size: 2rem;
+            margin-bottom: 3rem;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .generation-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, white, transparent);
+            border-radius: 2px;
+        }
+
+        .connection-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .connection-line {
+            stroke: rgba(255, 255, 255, 0.4);
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 5,5;
+            animation: dashAnimation 20s linear infinite;
+        }
+
+        @keyframes dashAnimation {
+            to {
+                stroke-dashoffset: -200;
+            }
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-text {
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .birth-date {
+            color: #888;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .relationship-tag {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+            margin-top: 0.5rem;
+        }
+
+        .tree-container {
+            position: relative;
+            z-index: 1;
+        }
+
+        @media (max-width: 768px) {
+            .person-avatar {
+                width: 80px;
+                height: 80px;
+                font-size: 2rem;
+            }
+            
+            .generation-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-sitemap me-2"></i>Our Family Tree
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text text-white-50">
+                    <i class="fas fa-users me-1"></i>
+                    <span id="totalMembers"></span> Family Members
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid family-tree">
+        <div class="text-center mb-5">
+            <h1 class="text-white display-3 fw-bold mb-3">Our Family Legacy</h1>
+            <p class="text-white-50 lead">Celebrating our roots and connections across generations</p>
+        </div>
+
+        <div class="tree-container" id="treeContainer">
+            <!-- Connection Lines SVG -->
+            <svg class="connection-lines" id="connectionsSvg" width="100%" height="100%">
+                <!-- Connection lines will be drawn here -->
+            </svg>
+            
+            <!-- Generation 1 - Great Grandparents -->
+            <div class="generation" id="generation0">
+                <h2 class="generation-title">
+                    <i class="fas fa-crown me-2"></i>Great Grandparents
+                </h2>
+                <div class="row justify-content-center" id="greatGrandparents">
+                    <!-- Great Grandparents will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Generation 2 - Grandparents -->
+            <div class="generation" id="generation1">
+                <h2 class="generation-title">
+                    <i class="fas fa-chess-king me-2"></i>Grandparents
+                </h2>
+                <div class="row justify-content-center" id="grandparents">
+                    <!-- Grandparents will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Generation 3 - Parents -->
+            <div class="generation" id="generation2">
+                <h2 class="generation-title">
+                    <i class="fas fa-home me-2"></i>Parents
+                </h2>
+                <div class="row justify-content-center" id="parents">
+                    <!-- Parents will be rendered here -->
+                </div>
+            </div>
+
+            <!-- Generation 4 - Current Generation -->
+            <div class="generation" id="generation3">
+                <h2 class="generation-title">
+                    <i class="fas fa-star me-2"></i>Current Generation
+                </h2>
+                <div class="row justify-content-center" id="currentGeneration">
+                    <!-- Current generation will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // FAMILY DATA - UPDATE THIS SECTION WITH YOUR INFORMATION
+        const familyData = {
+            greatGrandparents: [
+                {
+                    name: 'Anuj Sharma',
+                    relationship: 'Great Grandfather',
+                    birthDate: '1920-03-15',
+                    bio: 'Family patriarch, farmer and community leader'
+                },
+                {
+                    name: 'Sita Sharma', 
+                    relationship: 'Great Grandmother',
+                    birthDate: '1925-07-22',
+                    bio: 'Devoted wife and mother, known for her wisdom'
+                }
+            ],
+            grandparents: [
+                {
+                    name: 'Suresh Kumar',
+                    relationship: 'Grandfather',
+                    birthDate: '1945-01-10', 
+                    bio: 'Retired teacher, passionate about education'
+                },
+                {
+                    name: 'Kamala Devi',
+                    relationship: 'Grandmother', 
+                    birthDate: '1948-05-18',
+                    bio: 'Homemaker and talented cook, family caretaker'
+                },
+                {
+                    name: 'Ram Singh',
+                    relationship: 'Grandfather (Maternal)',
+                    birthDate: '1943-09-08',
+                    bio: 'Government officer, disciplined and hardworking'
+                },
+                {
+                    name: 'Geeta Singh',
+                    relationship: 'Grandmother (Maternal)',
+                    birthDate: '1946-12-03', 
+                    bio: 'Skilled seamstress and devoted grandmother'
+                }
+            ],
+            parents: [
+                {
+                    name: 'Rajesh Kumar',
+                    relationship: 'Father',
+                    birthDate: '1970-04-12',
+                    bio: 'Engineer, hardworking and family-oriented'
+                },
+                {
+                    name: 'Priya Singh',
+                    relationship: 'Mother', 
+                    birthDate: '1973-08-25',
+                    bio: 'School principal, caring and supportive'
+                }
+            ],
+            currentGeneration: [
+                {
+                    name: 'Amit Kumar',
+                    relationship: 'Son',
+                    birthDate: '1995-02-14',
+                    bio: 'Software engineer, tech enthusiast'
+                },
+                {
+                    name: 'Neha Kumar', 
+                    relationship: 'Daughter',
+                    birthDate: '1998-11-20',
+                    bio: 'Medical student, aspiring doctor'
+                },
+                {
+                    name: 'Rohit Kumar',
+                    relationship: 'Son',
+                    birthDate: '2001-06-08', 
+                    bio: 'College student, sports lover'
+                }
+            ]
+        };
+
+        // Calculate age from birth date
+        function calculateAge(birthDate) {
+            if (!birthDate) return '';
+            
+            const today = new Date();
+            const birth = new Date(birthDate);
+            let age = today.getFullYear() - birth.getFullYear();
+            const monthDiff = today.getMonth() - birth.getMonth();
+            
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+                age--;
+            }
+            
+            return age;
+        }
+
+        // Create person card
+        function createPersonCard(person) {
+            const initials = person.name.split(' ')
+                .map(name => name[0])
+                .join('')
+                .toUpperCase();
+            
+            const age = calculateAge(person.birthDate);
+            const birthYear = person.birthDate ? new Date(person.birthDate).getFullYear() : '';
+            
+            return `
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card person-card h-100">
+                        <div class="card-body text-center">
+                            <div class="person-avatar">${initials}</div>
+                            <h5 class="card-title">${person.name}</h5>
+                            <div class="relationship-tag">${person.relationship}</div>
+                            ${person.birthDate ? `
+                                <p class="birth-date mt-2 mb-1">
+                                    <i class="fas fa-birthday-cake me-1"></i>
+                                    Born ${birthYear} ${age ? `(Age ${age})` : ''}
+                                </p>
+                            ` : ''}
+                            <p class="card-text mt-2">${person.bio || 'Family member'}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render generation
+        function renderGeneration(containerId, people, generationTitle) {
+            const container = document.getElementById(containerId);
+            if (!container || !people || people.length === 0) {
+                // Hide empty generations
+                const generationDiv = container?.closest('.generation');
+                if (generationDiv) {
+                    generationDiv.style.display = 'none';
+                }
+                return;
+            }
+
+            container.innerHTML = people.map(person => createPersonCard(person)).join('');
+        }
+
+        // Draw simple connection lines between generations
+        function drawConnections() {
+            const svg = document.getElementById('connectionsSvg');
+            if (!svg) return;
+
+            // Clear existing connections
+            svg.innerHTML = '';
+
+            const generations = ['generation0', 'generation1', 'generation2', 'generation3'];
+            
+            for (let i = 0; i < generations.length - 1; i++) {
+                const currentGen = document.getElementById(generations[i]);
+                const nextGen = document.getElementById(generations[i + 1]);
+                
+                if (currentGen && nextGen && 
+                    currentGen.style.display !== 'none' && 
+                    nextGen.style.display !== 'none') {
+                    
+                    const currentRect = currentGen.getBoundingClientRect();
+                    const nextRect = nextGen.getBoundingClientRect();
+                    const containerRect = document.getElementById('treeContainer').getBoundingClientRect();
+                    
+                    const startY = currentRect.bottom - containerRect.top - 50;
+                    const endY = nextRect.top - containerRect.top + 50;
+                    const centerX = window.innerWidth / 2 - containerRect.left;
+                    
+                    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    path.setAttribute('d', `M ${centerX} ${startY} Q ${centerX} ${(startY + endY) / 2} ${centerX} ${endY}`);
+                    path.setAttribute('class', 'connection-line');
+                    
+                    svg.appendChild(path);
+                }
+            }
+        }
+
+        // Update total members count
+        function updateMemberCount() {
+            const total = Object.values(familyData).reduce((sum, generation) => sum + generation.length, 0);
+            document.getElementById('totalMembers').textContent = total;
+        }
+
+        // Initialize the family tree
+        function initializeTree() {
+            // Render all generations
+            renderGeneration('greatGrandparents', familyData.greatGrandparents);
+            renderGeneration('grandparents', familyData.grandparents);
+            renderGeneration('parents', familyData.parents);
+            renderGeneration('currentGeneration', familyData.currentGeneration);
+            
+            // Update member count
+            updateMemberCount();
+            
+            // Draw connections after a short delay to ensure elements are rendered
+            setTimeout(drawConnections, 100);
+        }
+
+        // Redraw connections on window resize
+        window.addEventListener('resize', () => {
+            setTimeout(drawConnections, 100);
+        });
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', initializeTree);
+    </script>
+</body>
+</html>
